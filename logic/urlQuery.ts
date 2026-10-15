@@ -1,4 +1,3 @@
-import { useUrlSearchParams } from '@vueuse/core'
 import type { Category } from './state'
 
 export interface Tab {
@@ -11,16 +10,17 @@ export function useUrlQuery(tabs: Ref<Tab[]> | Tab[]) {
   const urlParams: any = useUrlSearchParams('history')
   const tabsRef = ref(tabs)
 
-  function defaultTab() {
-    const c = urlParams.tab
-    if (c && tabsRef.value.find(u => u.value === c))
+  function defaultTab(): Category {
+    const c = urlParams.tab as Category | undefined
+    if (c && tabsRef.value.some(u => u.value === c))
       return c
 
-    urlParams.tab = tabsRef.value[0].value
-    return tabsRef.value[0].value
+    const firstTab = tabsRef.value[0]?.value ?? 'text'
+    urlParams.tab = firstTab
+    return firstTab
   }
 
-  const activeTab: Ref<Category> = ref(defaultTab())
+  const activeTab = ref<Category>(defaultTab())
 
   watch(activeTab, (v) => {
     urlParams.tab = v

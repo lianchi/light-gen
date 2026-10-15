@@ -63,11 +63,6 @@ export default defineNuxtConfig({
   spaLoadingTemplate: false,
 
   vite: {
-    vue: {
-      script: {
-        defineModel: true,
-      },
-    },
     server: {
       cors: true,
     },

@@ -28,15 +28,15 @@
         :disabled="disabled"
         :value="i.value"
         :title="i.label"
-        class="absolute inset-0 cursor-pointer op-0.1"
+        class="absolute inset-0 cursor-pointer opacity-0"
       >
     </label>
   </fieldset>
 </template>
 
-<script setup lang="ts">
-interface Option {
-  value: any
+<script setup lang="ts" generic="T extends string | number = string">
+export interface Option<V = T> {
+  value: V
   label: string
   icon?: string
 }
@@ -45,8 +45,8 @@ defineProps<{
   blocked?: boolean
   disabled?: boolean
   divide?: boolean
-  options: Option[]
+  options: Option<T>[]
 }>()
 
-const input = defineModel('modelValue')
+const input = defineModel<T>('modelValue')
 </script>

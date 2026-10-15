@@ -89,7 +89,7 @@
 
         <button
           class="text-button-bg"
-          :style="{ backgroundColor: resultStyle.buttonColor || 'violet' }"
+          :style="{ backgroundColor: buttonColor }"
           @click="downloadImage"
         >
           <div i-ph:download-simple />
@@ -101,21 +101,19 @@
 </template>
 
 <script setup lang="ts">
-// @ts-expect-error no types
-import ColorThief from 'colorthief'
+import { getPaletteSync } from 'colorthief'
 import {
   errorInfo,
   getResultFromCache,
   imageColorList,
   isDark,
-  isMobile,
   loading,
   resetResult,
   result,
   setResultToCache,
   state,
 } from '~/logic/state'
-import { colorRgbToHex, generateColorShades } from '~/logic/utils'
+import { generateColorShades } from '~/logic/utils'
 import type { Tab } from '~/logic/urlQuery'
 import { useUrlQuery } from '~/logic/urlQuery'
 
@@ -181,24 +179,24 @@ async function generateByImage() {
     return
   }
 
-  const colorThief = new ColorThief()
   const img = new Image()
-  img.src = state.value.image
   img.crossOrigin = 'Anonymous'
+
+  // Ensure the image is fully loaded before extracting the palette
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve()
+    img.onerror = () => reject(new Error('Image failed to load'))
+    img.src = state.value.image
+    if (img.complete && img.naturalWidth !== 0)
+      resolve()
+  })
 
   loading.value = true
   try {
-    imageColorList.value = await new Promise<string[]>((resolve) => {
-      img.onload = () => {
-        const rgbList = colorThief.getPalette(img, 7)
-        resolve(rgbList.map(colorRgbToHex))
-      }
-    })
-    state.value.color = imageColorList.value[0]
-    result.value = {
-      color: imageColorList.value[0],
-      reason: '',
-    }
+    const palette = getPaletteSync(img, { colorCount: 7 })
+    imageColorList.value = (palette ?? []).map(c => c.hex())
+    if (imageColorList.value[0])
+      state.value.color = imageColorList.value[0]
   }
   catch (error: any) {
     errorInfo.image = '无法从图片中提取颜色'
@@ -209,43 +207,56 @@ async function generateByImage() {
   }
 }
 
+const resultShades = computed(() => {
+  if (!result.value.color)
+    return []
+  return generateColorShades(result.value.color)
+})
+
 const resultStyle = computed(() => {
-  const resultShades = generateColorShades(result.value.color!)
-  if (!resultShades.length)
+  if (!resultShades.value.length)
     return {}
 
   if (isDark.value) {
     return {
-      backgroundColor: `${resultShades[4]}66`,
-      color: resultShades[0],
-      buttonColor: resultShades[3],
+      backgroundColor: `${resultShades.value[4]}66`,
+      color: resultShades.value[0],
     }
   }
   return {
-    backgroundColor: `${resultShades[0]}33`,
-    color: resultShades[4],
-    buttonColor: resultShades[2],
+    backgroundColor: `${resultShades.value[0]}33`,
+    color: resultShades.value[4],
   }
 })
 
-// 将颜色作为图片下载，并遵照当前屏幕的分辨率，包括PC、手机
+const buttonColor = computed(() => {
+  if (!resultShades.value.length)
+    return 'violet'
+  return isDark.value ? resultShades.value[3] : resultShades.value[2]
+})
+
+const config = useRuntimeConfig()
+
+// 将颜色作为图片下载，并遵照当前屏幕的真实像素分辨率（包含 PC 高分屏与移动端）
 function downloadImage() {
+  if (!result.value.color)
+    return
+
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
-  if (isMobile.value) {
-    canvas.width = window.screen.width * window.devicePixelRatio
-    canvas.height = window.screen.height * window.devicePixelRatio
-  }
-  else {
-    canvas.width = window.screen.width
-    canvas.height = window.screen.height
-  }
-  ctx!.fillStyle = result.value.color
-  ctx!.fillRect(0, 0, canvas.width, canvas.height)
+  if (!ctx)
+    return
+
+  const dpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1
+  canvas.width = Math.round(window.screen.width * dpr)
+  canvas.height = Math.round(window.screen.height * dpr)
+
+  ctx.fillStyle = result.value.color
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
 
   const a = document.createElement('a')
   a.href = canvas.toDataURL('image/png')
-  a.download = `${useRuntimeConfig().public.title}-${result.value.color}.png`
+  a.download = `${config.public.title}-${result.value.color}.png`
   a.click()
 }
 </script>

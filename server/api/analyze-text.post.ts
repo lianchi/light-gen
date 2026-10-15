@@ -20,7 +20,7 @@ const openai = new OpenAI({
   timeout: 20000,
 })
 
-async function fetchAiResponse(userText: string) {
+async function fetchAiResponse(userText: string): Promise<ResponseBody> {
   const completion = await openai.chat.completions.create({
     messages: [
       { role: 'system', content: PROMPT_TEXT_EN },
@@ -31,13 +31,21 @@ async function fetchAiResponse(userText: string) {
     response_format: { type: 'json_object' },
   })
 
-  const content = JSON.parse(completion.choices[0].message.content || '{}')
-
-  return content
+  const rawContent = completion.choices?.[0]?.message?.content || '{}'
+  try {
+    return JSON.parse(rawContent)
+  }
+  catch {
+    return {}
+  }
 }
 
 // 验证请求来源
 function validateOrigin(event: H3Event) {
+  // 开发环境下允许本地访问
+  if (process.env.NODE_ENV !== 'production')
+    return
+
   const origin = getHeader(event, 'origin')
   const referer = getHeader(event, 'referer')
 

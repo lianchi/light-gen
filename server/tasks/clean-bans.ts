@@ -9,11 +9,11 @@ export default defineTask({
     const rateLimitStorage = useStorage('rate-limit')
 
     const keys = await rateLimitStorage.getKeys()
-    keys.forEach(async (key) => {
+    for (const key of keys) {
       const rateLimit = (await rateLimitStorage.getItem(key)) as any
-      if (isBanExpired(rateLimit))
+      if (rateLimit && isBanExpired(rateLimit))
         await rateLimitStorage.removeItem(key)
-    })
+    }
     return { result: keys }
   },
 })

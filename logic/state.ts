@@ -4,9 +4,11 @@ interface Result {
   reason: string
 }
 
-export const isSafari = computed(() => /^((?!chrome|android).)*safari/i.test(navigator.userAgent))
-export const isIOS = computed(() => /iPad|iPhone|iPod/.test(navigator.userAgent))
-export const isMobile = computed(() => /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent))
+export const isMobile = computed(() => {
+  if (typeof navigator === 'undefined')
+    return false
+  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+})
 
 export const isDark = useDark()
 export const toggleDark = useToggle(isDark)
@@ -16,7 +18,6 @@ export const state = ref<Record<Category, string>>({
   image: '',
   color: '#000000',
 })
-// export const resultColor = useLocalStorage('light-gen:resultColor', '')
 
 export const result = ref<Result>({
   color: '',

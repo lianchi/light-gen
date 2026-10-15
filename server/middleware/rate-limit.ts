@@ -25,6 +25,10 @@ function getRemainingTime(req: RateLimit) {
 }
 
 export default defineEventHandler(async (event) => {
+  // Only rate-limit API routes, do not limit static assets or page navigation
+  if (!event.path.startsWith('/api/'))
+    return
+
   const rateLimitStorage = useStorage('rate-limit')
   const requestIP = getRequestIP(event, { xForwardedFor: true }) || 'unKnownIP'
   const config = useRuntimeConfig().public.rateLimit
@@ -58,8 +62,10 @@ export default defineEventHandler(async (event) => {
     time: req.time,
   })
 
-  if (config.retryAfterHeader)
-    event.node.res.setHeader('Retry-After', req.count + 1)
+  if (config.retryAfterHeader) {
+    const remainingSeconds = Math.max(1, Math.floor(config.ban - (Date.now() - req.time) / 1000))
+    event.node.res.setHeader('Retry-After', remainingSeconds)
+  }
 
   throw createError({
     statusCode: 429,
