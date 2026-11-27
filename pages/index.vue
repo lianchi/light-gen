@@ -13,7 +13,7 @@
 
       <footer>
         <div class="flex items-center gap-4 text-sm">
-          <span class="op40">{{ new Date().getFullYear() }} &copy; Ju</span>
+          <span class="op40">2024 &copy; Ju</span>
           <button class="ml-auto op40 hover:op80" @click="toggleDark()">
             <div class="i-carbon:sun dark:i-carbon:moon" />
           </button>
